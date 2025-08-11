@@ -30,12 +30,12 @@ public class Main {
         get("/items", (req, res) -> {
             String stockStatus = req.queryParams("stockStatus");
             String[] stockStatusCodes = {"over", "low", "out"};
-            if(stockStatus == null) {
+            if (stockStatus == null) {
                 return ItemService.list(null);
             }
-            if(!Arrays.asList(stockStatusCodes).contains(stockStatus)) {
+            if (!Arrays.asList(stockStatusCodes).contains(stockStatus)) {
                 res.status(400);
-                return "{\"error\": \"Valid stockStatus are {\"over\", \"low\", \"out\"} \"}";
+                return "{\"error\": \"Valid stockStatus are " + Arrays.toString(stockStatusCodes);
             }
 
             JSONArray items = ItemService.list(stockStatus);

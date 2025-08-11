@@ -29,7 +29,7 @@ public class DistributorService {
                 "items " +
                 "ON " +
                 "inventory.item = items.id";
-
+        return null;
     }
 
     public static JSONArray listItems(String itemId) {
@@ -45,16 +45,7 @@ public class DistributorService {
                 "items " +
                 "ON " +
                 "inventory.item = items.id";
-        if (stockStatus == null) {
-            return DatabaseManager.list(sql);
-        } else {
-            switch (stockStatus) {
-                case "out" : clauses.add("inventory.stock = 0"); break;
-                case "low" : clauses.add("inventory.stock <= (inventory.capacity * 0.35)");break;
-                case "over" :  clauses.add("inventory.stock > inventory.capacity");break;
-            }
-            return DatabaseManager.list(sql + " WHERE " + String.join(" AND ", clauses));
-        }
+        return null;
     }
 
 }
