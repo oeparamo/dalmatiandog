@@ -1,6 +1,13 @@
 package com.topbloc.codechallenge;
 
 import com.topbloc.codechallenge.db.DatabaseManager;
+import com.topbloc.codechallenge.service.ItemService;
+import org.json.simple.JSONArray;
+
+import java.util.Arrays;
+import java.util.HashMap;
+import java.util.Map;
+import java.util.Optional;
 
 import static spark.Spark.*;
 
@@ -22,7 +29,25 @@ public class Main {
         });
 
         //TODO: Add your routes here. a couple of examples are below
-        get("/items", (req, res) -> DatabaseManager.getItems());
+        get("/items", (req, res) -> {
+            String stockStatus = req.queryParams("stockStatus");
+            String[] stockStatusCodes = {"over", "low", "out"};
+            if(stockStatus == null) {
+                return ItemService.list(null);
+            }
+            if(!Arrays.asList(stockStatusCodes).contains(stockStatus)) {
+                res.status(400);
+                return "{\"error\": \"Valid stockStatus are {\"over\", \"low\", \"out\"} \"}";
+            }
+
+            JSONArray items = ItemService.list(stockStatus);
+            if (items == null) {
+                res.status(404);
+                return "{\"error\": \"Items not found\"}";
+            }
+            return items;
+        });
+        get("/items/:id", (req, res) -> ItemService.get(req.params(":id"), res));
         get("/version", (req, res) -> "TopBloc Code Challenge v1.0");
     }
 }

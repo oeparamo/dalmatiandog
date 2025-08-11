@@ -139,6 +139,8 @@ public class DatabaseManager {
     }
 
     // Controller functions - add your routes here. getItems is provided as an example
+    @Deprecated
+    /// EP: SEPARATING PERSISTENCE FROM SERVICE LAYER
     public static JSONArray getItems() {
         String sql = "SELECT * FROM items";
         try {
@@ -149,4 +151,33 @@ public class DatabaseManager {
             return null;
         }
     }
+
+    public static JSONObject get(String sql){
+        try {
+            ResultSet set = conn.createStatement().executeQuery(sql);
+            return (JSONObject) convertResultSetToJson(set).get(0);
+        } catch (SQLException e) {
+            System.out.println(e.getMessage());
+            return null;
+        }
+    }
+
+    public static JSONArray list(String sql){
+        try {
+            ResultSet set = conn.createStatement().executeQuery(sql);
+            return convertResultSetToJson(set);
+        } catch (SQLException e) {
+            System.out.println(e.getMessage());
+            return null;
+        }
+    }
+
+    public static void executeUpdate(String sql){
+        try {
+            conn.createStatement().executeQuery(sql);
+        } catch (SQLException e) {
+            System.out.println(e.getMessage());
+        }
+    }
+
 }
