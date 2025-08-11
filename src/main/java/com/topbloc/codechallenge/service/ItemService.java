@@ -7,11 +7,10 @@ import spark.Response;
 
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Map;
 
 public class ItemService {
 
-    public static JSONObject get(String id, Response res) {
+    public static JSONObject get(String id) {
         String sql = "SELECT * FROM Items WHERE id = '" + id + "'";
         JSONObject item = DatabaseManager.get(sql);
         return item;
@@ -34,13 +33,18 @@ public class ItemService {
             return DatabaseManager.list(sql);
         } else {
             switch (stockStatus) {
-                case "out" : clauses.add("inventory.stock = 0"); break;
-                case "low" : clauses.add("inventory.stock <= (inventory.capacity * 0.35)");break;
-                case "over" :  clauses.add("inventory.stock > inventory.capacity");break;
+                case "out":
+                    clauses.add("inventory.stock = 0");
+                    break;
+                case "low":
+                    clauses.add("inventory.stock <= (inventory.capacity * 0.35)");
+                    break;
+                case "over":
+                    clauses.add("inventory.stock > inventory.capacity");
+                    break;
             }
             return DatabaseManager.list(sql + " WHERE " + String.join(" AND ", clauses));
         }
-
     }
 
 }

@@ -1,13 +1,11 @@
 package com.topbloc.codechallenge;
 
 import com.topbloc.codechallenge.db.DatabaseManager;
+import com.topbloc.codechallenge.service.DistributorService;
 import com.topbloc.codechallenge.service.ItemService;
 import org.json.simple.JSONArray;
 
 import java.util.Arrays;
-import java.util.HashMap;
-import java.util.Map;
-import java.util.Optional;
 
 import static spark.Spark.*;
 
@@ -47,7 +45,8 @@ public class Main {
             }
             return items;
         });
-        get("/items/:id", (req, res) -> ItemService.get(req.params(":id"), res));
+        get("/items/:id", (req, res) -> ItemService.get(req.params(":id")));
+        get("/distributors/:id", (req, res) -> DistributorService.get(req.params(":id")));
         get("/version", (req, res) -> "TopBloc Code Challenge v1.0");
     }
 }
