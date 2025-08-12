@@ -7,7 +7,15 @@ import com.topbloc.codechallenge.annotation.Id;
 import java.io.File;
 import java.lang.reflect.Field;
 import java.sql.*;
-import java.util.Map;
+
+/**
+ * EP: I HEAVILY CHANGED THIS FILE TO MAKE IT A ONE-STOP SHOP FOR CRUD OPERATIONS TO WORK WITH THE DATABASE.
+ * I TYPICALLY USE JPA AND RARELY HAVE THE NEED TO WRITE SQL. I USED REFLECTION AND CUSTOM ANNOTATIONS TO MOCK THIS.
+ * IN A REAL WORLD I WOULD PROBABLY IMPORT HIBERNATE AND SPRING AND WIRE THIS OR JUST GENERATE THE
+ * WHOLE THING USING A SCAFFOLDING TOOL.
+ * I MADE THIS A SINGLETON TO BE ABLE TO DO "DEPENDENCY INJECTIONS" ON THE SERVICE LAYERS.
+ * I ALSO REMOVED THE JSON CONVERSION BECAUSE THIS CLASS SHOULD ONLY DEAL WITH DATABASE STUFF.
+ */
 
 public class DatabaseManager {
     private static final String jdbcPrefix = "jdbc:sqlite:";
@@ -132,30 +140,12 @@ public class DatabaseManager {
         }
     }
 
-    public static void executeUpdate(String sql, Map<Integer, String> parameters) {
-        try {
-            conn.createStatement().executeQuery(sql);
-        } catch (SQLException e) {
-            System.out.println(e.getMessage());
-        }
-    }
+    /**
+     * ADDED FIELDS
+    */
 
-    private Field getIdField(Class<?> clazz) {
-        for (Field f : clazz.getDeclaredFields()) {
-            if (f.isAnnotationPresent(Id.class)) return f;
-        }
-        throw new RuntimeException("No @Id field found in class " + clazz.getName());
-    }
-
-    private String getColumnName(Field field) {
-        if (field.isAnnotationPresent(Column.class)) {
-            return field.getAnnotation(Column.class).name();
-        } else if (field.isAnnotationPresent(Id.class)) {
-            return field.getName(); // fallback
-        }
-        throw new RuntimeException("Field has no column name");
-    }
-
+    // WILL QUERY ANY TABLE BASED OFF TABLE NAME DEFINED IN THE @ENTITY ANNOTATION
+    // AND SEARCH BASED OFF ITS PRIMARY KEY @ID ANNOTATION
     public <T> T findById(Class<T> clazz, Object idValue) throws Exception {
         if (!clazz.isAnnotationPresent(Entity.class)) {
             throw new RuntimeException("Class is not an entity");
@@ -181,10 +171,31 @@ public class DatabaseManager {
         return obj;
     }
 
+    private Field getIdField(Class<?> clazz) {
+        for (Field f : clazz.getDeclaredFields()) {
+            if (f.isAnnotationPresent(Id.class)) return f;
+        }
+        throw new RuntimeException("No @Id field found in class " + clazz.getName());
+    }
 
-    /*
-    // EP: SEPARATION OF CONCERNS : WHY ARE WE PROCESSING JSON FILE CONVERSIONS IN A DATABASE MANAGEMENT CLASS??
+    private String getColumnName(Field field) {
+        if (field.isAnnotationPresent(Column.class)) {
+            return field.getAnnotation(Column.class).name();
+        } else if (field.isAnnotationPresent(Id.class)) {
+            return field.getName(); // fallback
+        }
+        throw new RuntimeException("Field has no column name");
+    }
 
+    /**
+     * --------------------------- REMOVED STUFF
+     */
+
+    /**
+     * EP: SEPARATION OF CONCERNS : WHY ARE WE PROCESSING JSON FILE CONVERSIONS IN A DATABASE MANAGEMENT CLASS??
+     * I CREATED MY OWN CONVERSION CLASS THAT WOULD WORK ON AN ENTITY AND NOT ON A RESULT SET.
+     **/
+     /*
     // Helper methods to convert ResultSet to JSON - change if desired, but should not be required
     private static JSONArray convertResultSetToJson(ResultSet rs) throws SQLException {
         ResultSetMetaData md = rs.getMetaData();
@@ -236,10 +247,11 @@ public class DatabaseManager {
         }
     }
 
-        // Controller functions - add your routes here. getItems is provided as an example
-    @Deprecated
+
     /// EP: SEPARATING PERSISTENCE FROM SERVICE LAYER
-    /*public static JSONArray getItems() {
+    @Deprecated
+    // Controller functions - add your routes here. getItems is provided as an example
+    public static JSONArray getItems() {
         String sql = "SELECT * FROM items";
         try {
             ResultSet set = conn.createStatement().executeQuery(sql);

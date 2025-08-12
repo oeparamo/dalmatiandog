@@ -4,6 +4,7 @@ import com.topbloc.codechallenge.db.DatabaseManager;
 import com.topbloc.codechallenge.entity.Item;
 import com.topbloc.codechallenge.service.DistributorService;
 import com.topbloc.codechallenge.service.ItemService;
+import com.topbloc.codechallenge.service.JSONService;
 import org.json.simple.JSONObject;
 
 import java.util.Arrays;
@@ -50,12 +51,11 @@ public class Main {
         });
         get("/items/:id", (req, res) -> {
             Item item = databaseManager.findById(Item.class, req.params(":id"));
-            JSONObject itemx = null;
             if (item == null) {
                 res.status(404);
                 return "{\"error\": \"Item not found\"}";
             }
-            return itemx.toJSONString();
+            return JSONService.toJsonObject(item);
         });
         // DISTRIBUTORS
         get("/distributors/:id", (req, res) -> {
