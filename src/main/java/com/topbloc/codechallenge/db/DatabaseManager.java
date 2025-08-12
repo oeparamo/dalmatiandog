@@ -1,25 +1,29 @@
 package com.topbloc.codechallenge.db;
 
-import org.json.simple.JSONArray;
-import org.json.simple.JSONObject;
+import com.topbloc.codechallenge.annotation.Column;
+import com.topbloc.codechallenge.annotation.Entity;
+import com.topbloc.codechallenge.annotation.Id;
 
 import java.io.File;
+import java.lang.reflect.Field;
 import java.sql.*;
-import java.util.List;
-import java.util.stream.Collectors;
-import java.util.stream.IntStream;
+import java.util.Map;
 
 public class DatabaseManager {
     private static final String jdbcPrefix = "jdbc:sqlite:";
     private static final String dbName = "challenge.db";
     private static String connectionString;
     private static Connection conn;
+    private static DatabaseManager instance;
 
+    // EP: I wouldn't have these connections in static methods
     static {
         File dbFile = new File(dbName);
         connectionString = jdbcPrefix + dbFile.getAbsolutePath();
     }
 
+    // EP: I wouldn't have these connections in static methods
+    @Deprecated
     public static void connect() {
         try {
             Connection connection = DriverManager.getConnection(connectionString);
@@ -29,6 +33,27 @@ public class DatabaseManager {
             System.out.println(e.getMessage());
         }
     }
+
+    // EP: SINGLETON IS BETTER
+    private DatabaseManager() {
+        try {
+            File dbFile = new File(dbName);
+            connectionString = jdbcPrefix + dbFile.getAbsolutePath();
+            this.conn = DriverManager.getConnection(connectionString);
+            System.out.println("Connection to SQLite has been established using a singleton.");
+        } catch (SQLException e) {
+            System.out.println(e.getMessage());
+        }
+    }
+
+    // Thread-safe singleton access
+    public static synchronized DatabaseManager getInstance() {
+        if (instance == null) {
+            instance = new DatabaseManager();
+        }
+        return instance;
+    }
+
     // Schema function to reset the database if needed - do not change
     public static void resetDatabase() {
         try {
@@ -84,8 +109,8 @@ public class DatabaseManager {
     // Schema function to reset the database if needed - do not change
     private static void seedDatabase() {
         String itemsSql = "INSERT INTO items (id, name) VALUES (1, 'Licorice'), (2, 'Good & Plenty'),\n"
-            + "(3, 'Smarties'), (4, 'Tootsie Rolls'), (5, 'Necco Wafers'), (6, 'Wax Cola Bottles'), (7, 'Circus Peanuts'), (8, 'Candy Corn'),\n"
-            + "(9, 'Twix'), (10, 'Snickers'), (11, 'M&Ms'), (12, 'Skittles'), (13, 'Starburst'), (14, 'Butterfinger'), (15, 'Peach Rings'), (16, 'Gummy Bears'), (17, 'Sour Patch Kids')";
+                + "(3, 'Smarties'), (4, 'Tootsie Rolls'), (5, 'Necco Wafers'), (6, 'Wax Cola Bottles'), (7, 'Circus Peanuts'), (8, 'Candy Corn'),\n"
+                + "(9, 'Twix'), (10, 'Snickers'), (11, 'M&Ms'), (12, 'Skittles'), (13, 'Starburst'), (14, 'Butterfinger'), (15, 'Peach Rings'), (16, 'Gummy Bears'), (17, 'Sour Patch Kids')";
         String inventorySql = "INSERT INTO inventory (item, stock, capacity) VALUES\n"
                 + "(1, 22, 25), (2, 4, 20), (3, 15, 25), (4, 30, 50), (5, 14, 15), (6, 8, 10), (7, 10, 10), (8, 30, 40), (9, 17, 70), (10, 43, 65),\n" +
                 "(11, 32, 55), (12, 25, 45), (13, 8, 45), (14, 10, 60), (15, 20, 30), (16, 15, 35), (17, 14, 60)";
@@ -107,9 +132,61 @@ public class DatabaseManager {
         }
     }
 
+    public static void executeUpdate(String sql, Map<Integer, String> parameters) {
+        try {
+            conn.createStatement().executeQuery(sql);
+        } catch (SQLException e) {
+            System.out.println(e.getMessage());
+        }
+    }
+
+    private Field getIdField(Class<?> clazz) {
+        for (Field f : clazz.getDeclaredFields()) {
+            if (f.isAnnotationPresent(Id.class)) return f;
+        }
+        throw new RuntimeException("No @Id field found in class " + clazz.getName());
+    }
+
+    private String getColumnName(Field field) {
+        if (field.isAnnotationPresent(Column.class)) {
+            return field.getAnnotation(Column.class).name();
+        } else if (field.isAnnotationPresent(Id.class)) {
+            return field.getName(); // fallback
+        }
+        throw new RuntimeException("Field has no column name");
+    }
+
+    public <T> T findById(Class<T> clazz, Object idValue) throws Exception {
+        if (!clazz.isAnnotationPresent(Entity.class)) {
+            throw new RuntimeException("Class is not an entity");
+        }
+        Entity entity = clazz.getAnnotation(Entity.class);
+        String tableName = entity.tableName();
+        Field idField = getIdField(clazz);
+        String idColumn = getColumnName(idField);
+        String sql = "SELECT * FROM " + tableName + " WHERE " + idColumn + " = ?";
+        PreparedStatement stmt = conn.prepareStatement(sql);
+        stmt.setObject(1, idValue);
+        ResultSet rs = stmt.executeQuery();
+        if (!rs.next()) return null;
+        T obj = clazz.getDeclaredConstructor().newInstance();
+        for (Field field : clazz.getDeclaredFields()) {
+            if (field.isAnnotationPresent(Column.class) || field.isAnnotationPresent(Id.class)) {
+                field.setAccessible(true);
+                String column = getColumnName(field);
+                Object value = rs.getObject(column);
+                field.set(obj, value);
+            }
+        }
+        return obj;
+    }
+
+
+    /*
+    // EP: SEPARATION OF CONCERNS : WHY ARE WE PROCESSING JSON FILE CONVERSIONS IN A DATABASE MANAGEMENT CLASS??
 
     // Helper methods to convert ResultSet to JSON - change if desired, but should not be required
-    private static JSONArray convertResultSetToJson(ResultSet rs) throws SQLException{
+    private static JSONArray convertResultSetToJson(ResultSet rs) throws SQLException {
         ResultSetMetaData md = rs.getMetaData();
         int columns = md.getColumnCount();
         List<String> colNames = IntStream.range(0, columns)
@@ -138,10 +215,31 @@ public class DatabaseManager {
         return obj;
     }
 
-    // Controller functions - add your routes here. getItems is provided as an example
+
+    public static JSONObject get(String sql) {
+        try {
+            ResultSet set = conn.createStatement().executeQuery(sql);
+            return (JSONObject) convertResultSetToJson(set).get(0);
+        } catch (SQLException e) {
+            System.out.println(e.getMessage());
+            return null;
+        }
+    }
+
+    public static JSONArray list(String sql) {
+        try {
+            ResultSet set = conn.createStatement().executeQuery(sql);
+            return convertResultSetToJson(set);
+        } catch (SQLException e) {
+            System.out.println(e.getMessage());
+            return null;
+        }
+    }
+
+        // Controller functions - add your routes here. getItems is provided as an example
     @Deprecated
     /// EP: SEPARATING PERSISTENCE FROM SERVICE LAYER
-    public static JSONArray getItems() {
+    /*public static JSONArray getItems() {
         String sql = "SELECT * FROM items";
         try {
             ResultSet set = conn.createStatement().executeQuery(sql);
@@ -152,32 +250,5 @@ public class DatabaseManager {
         }
     }
 
-    public static JSONObject get(String sql){
-        try {
-            ResultSet set = conn.createStatement().executeQuery(sql);
-            return (JSONObject) convertResultSetToJson(set).get(0);
-        } catch (SQLException e) {
-            System.out.println(e.getMessage());
-            return null;
-        }
-    }
-
-    public static JSONArray list(String sql){
-        try {
-            ResultSet set = conn.createStatement().executeQuery(sql);
-            return convertResultSetToJson(set);
-        } catch (SQLException e) {
-            System.out.println(e.getMessage());
-            return null;
-        }
-    }
-
-    public static void executeUpdate(String sql){
-        try {
-            conn.createStatement().executeQuery(sql);
-        } catch (SQLException e) {
-            System.out.println(e.getMessage());
-        }
-    }
-
+    */
 }

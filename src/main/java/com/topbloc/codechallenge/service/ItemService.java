@@ -1,19 +1,20 @@
 package com.topbloc.codechallenge.service;
 
 import com.topbloc.codechallenge.db.DatabaseManager;
+import com.topbloc.codechallenge.entity.Item;
 import org.json.simple.JSONArray;
 import org.json.simple.JSONObject;
-import spark.Response;
 
 import java.util.ArrayList;
 import java.util.List;
 
 public class ItemService {
 
-    public static JSONObject get(String id) {
-        String sql = "SELECT * FROM Items WHERE id = '" + id + "'";
-        JSONObject item = DatabaseManager.get(sql);
-        return item;
+    DatabaseManager databaseManager = DatabaseManager.getInstance();
+
+    public JSONObject get(String id) {
+
+        return null;
     }
 
     public static JSONArray list(String stockStatus) {
@@ -30,7 +31,8 @@ public class ItemService {
                 "ON " +
                 "inventory.item = items.id";
         if (stockStatus == null) {
-            return DatabaseManager.list(sql);
+            return null;
+            //return DatabaseManager.list(sql);
         } else {
             switch (stockStatus) {
                 case "out":
@@ -43,8 +45,30 @@ public class ItemService {
                     clauses.add("inventory.stock > inventory.capacity");
                     break;
             }
-            return DatabaseManager.list(sql + " WHERE " + String.join(" AND ", clauses));
+            return null;
+            //return DatabaseManager.list(sql + " WHERE " + String.join(" AND ", clauses));
         }
     }
 
+    public static JSONArray listItemsByDistributor(String distributorId) {
+        List<String> clauses = new ArrayList<>();
+        String sql = "SELECT" +
+                "items.name, " +
+                "items.id, " +
+                "distributor_prices.cost " +
+                "FROM " +
+                "distributors " +
+                "INNER JOIN " +
+                "distributor_prices " +
+                "ON " +
+                "distributors.id = distributor_prices.distributor " +
+                "INNER JOIN " +
+                "items " +
+                "ON " +
+                "distributor_prices.item = items.id " +
+                "WHERE " +
+                "distributors.id = 2";
+        return null;
+
+    }
 }

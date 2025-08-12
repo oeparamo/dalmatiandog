@@ -1,17 +1,25 @@
 package com.topbloc.codechallenge;
 
 import com.topbloc.codechallenge.db.DatabaseManager;
+import com.topbloc.codechallenge.entity.Item;
 import com.topbloc.codechallenge.service.DistributorService;
 import com.topbloc.codechallenge.service.ItemService;
-import org.json.simple.JSONArray;
+import org.json.simple.JSONObject;
 
 import java.util.Arrays;
 
 import static spark.Spark.*;
 
 public class Main {
+
+    // EP: This would have been much straight forward with dependency injection and Hibernate
+
     public static void main(String[] args) {
-        DatabaseManager.connect();
+        DatabaseManager databaseManager = DatabaseManager.getInstance();
+        ItemService itemService = new ItemService();
+        DistributorService distributorService = new DistributorService();
+        // EP: NOT STATIC PLEASE
+        // DatabaseManager.connect();
         // Don't change this - required for GET and POST requests with the header 'content-type'
         options("/*",
                 (req, res) -> {
@@ -27,6 +35,7 @@ public class Main {
         });
 
         //TODO: Add your routes here. a couple of examples are below
+        // ITEMS
         get("/items", (req, res) -> {
             String stockStatus = req.queryParams("stockStatus");
             String[] stockStatusCodes = {"over", "low", "out"};
@@ -37,16 +46,34 @@ public class Main {
                 res.status(400);
                 return "{\"error\": \"Valid stockStatus are " + Arrays.toString(stockStatusCodes);
             }
-
-            JSONArray items = ItemService.list(stockStatus);
-            if (items == null) {
-                res.status(404);
-                return "{\"error\": \"Items not found\"}";
-            }
-            return items;
+            return ItemService.list(stockStatus);
         });
-        get("/items/:id", (req, res) -> ItemService.get(req.params(":id")));
-        get("/distributors/:id", (req, res) -> DistributorService.get(req.params(":id")));
+        get("/items/:id", (req, res) -> {
+            Item item = databaseManager.findById(Item.class, req.params(":id"));
+            JSONObject itemx = null;
+            if (item == null) {
+                res.status(404);
+                return "{\"error\": \"Item not found\"}";
+            }
+            return itemx.toJSONString();
+        });
+        // DISTRIBUTORS
+        get("/distributors/:id", (req, res) -> {
+            JSONObject distributor = DistributorService.get(req.params(":id"));
+            if (distributor == null) {
+                res.status(404);
+                return "{\"error\": \"Distributor not found\"}";
+            }
+            return distributor.toJSONString();
+        });
+        get("/distributors/:id", (req, res) -> {
+            JSONObject distributor = DistributorService.get(req.params(":id"));
+            if (distributor == null) {
+                res.status(404);
+                return "{\"error\": \"Distributor not found\"}";
+            }
+            return distributor.toJSONString();
+        });
         get("/version", (req, res) -> "TopBloc Code Challenge v1.0");
     }
 }

@@ -12,39 +12,17 @@ public class DistributorService {
 
     public static JSONObject get(String id) {
         String sql = "SELECT * FROM Distributor WHERE id = '" + id + "'";
-        JSONObject item = DatabaseManager.get(sql);
-        return item;
+        //JSONObject item = DatabaseManager.get(sql);
+        return null;
     }
 
     public static JSONArray list() {
         List<String> clauses = new ArrayList<>();
         String sql = "SELECT " +
-                "items.id as id, " +
-                "items.name as name, " +
-                "inventory.stock as stock, " +
-                "inventory.capacity as capacity " +
+                "id as id, " +
+                "name as name " +
                 "FROM " +
-                "inventory " +
-                "INNER JOIN " +
-                "items " +
-                "ON " +
-                "inventory.item = items.id";
-        return null;
-    }
-
-    public static JSONArray listItems(String itemId) {
-        List<String> clauses = new ArrayList<>();
-        String sql = "SELECT " +
-                "items.id as id, " +
-                "items.name as name, " +
-                "inventory.stock as stock, " +
-                "inventory.capacity as capacity " +
-                "FROM " +
-                "inventory " +
-                "INNER JOIN " +
-                "items " +
-                "ON " +
-                "inventory.item = items.id";
+                "distributors ";
         return null;
     }
 
