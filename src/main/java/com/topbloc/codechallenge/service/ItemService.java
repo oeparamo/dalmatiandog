@@ -3,7 +3,6 @@ package com.topbloc.codechallenge.service;
 import com.topbloc.codechallenge.db.DatabaseManager;
 import com.topbloc.codechallenge.entity.Item;
 import org.json.simple.JSONArray;
-import org.json.simple.JSONObject;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -12,9 +11,14 @@ public class ItemService {
 
     DatabaseManager databaseManager = DatabaseManager.getInstance();
 
-    public JSONObject get(String id) {
+    public Item findBy(String id) {
 
         return null;
+    }
+
+    public Item create(Item item) throws Exception {
+        //ADD VALIDATION IF
+        return databaseManager.save(item);
     }
 
     public static JSONArray list(String stockStatus) {
@@ -69,6 +73,7 @@ public class ItemService {
                 "WHERE " +
                 "distributors.id = 2";
         return null;
-
     }
+
+
 }

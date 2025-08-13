@@ -1,9 +1,7 @@
 package com.topbloc.codechallenge.service;
 
-import com.topbloc.codechallenge.db.DatabaseManager;
 import org.json.simple.JSONArray;
 import org.json.simple.JSONObject;
-import spark.Response;
 
 import java.util.ArrayList;
 import java.util.List;

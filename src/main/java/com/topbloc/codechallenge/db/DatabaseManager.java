@@ -3,10 +3,14 @@ package com.topbloc.codechallenge.db;
 import com.topbloc.codechallenge.annotation.Column;
 import com.topbloc.codechallenge.annotation.Entity;
 import com.topbloc.codechallenge.annotation.Id;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 import java.io.File;
 import java.lang.reflect.Field;
 import java.sql.*;
+import java.util.ArrayList;
+import java.util.List;
 
 /**
  * EP: I HEAVILY CHANGED THIS FILE TO MAKE IT A ONE-STOP SHOP FOR CRUD OPERATIONS TO WORK WITH THE DATABASE.
@@ -15,9 +19,15 @@ import java.sql.*;
  * WHOLE THING USING A SCAFFOLDING TOOL.
  * I MADE THIS A SINGLETON TO BE ABLE TO DO "DEPENDENCY INJECTIONS" ON THE SERVICE LAYERS.
  * I ALSO REMOVED THE JSON CONVERSION BECAUSE THIS CLASS SHOULD ONLY DEAL WITH DATABASE STUFF.
+ * IM USED TO USING UUID AS IDS OR AT LEAST A SEQUENCE FOR ID GENERATION I HAD TO IMPLEMENT A GET MAX + 1 METHOD
  */
 
 public class DatabaseManager {
+
+    //EP: LOGGERS INSTEAD OF SYSTEM OUT
+    //IM Leaving the system outs on the methods marked as do not change.
+    private static final Logger logger = LoggerFactory.getLogger(DatabaseManager.class);
+
     private static final String jdbcPrefix = "jdbc:sqlite:";
     private static final String dbName = "challenge.db";
     private static String connectionString;
@@ -35,10 +45,10 @@ public class DatabaseManager {
     public static void connect() {
         try {
             Connection connection = DriverManager.getConnection(connectionString);
-            System.out.println("Connection to SQLite has been established.");
+            logger.info("Connection to SQLite has been established.");
             conn = connection;
         } catch (SQLException e) {
-            System.out.println(e.getMessage());
+            logger.error(e.getMessage());
         }
     }
 
@@ -48,9 +58,9 @@ public class DatabaseManager {
             File dbFile = new File(dbName);
             connectionString = jdbcPrefix + dbFile.getAbsolutePath();
             this.conn = DriverManager.getConnection(connectionString);
-            System.out.println("Connection to SQLite has been established using a singleton.");
+            logger.info("Connection to SQLite has been established using a singleton.");
         } catch (SQLException e) {
-            System.out.println(e.getMessage());
+            logger.error(e.getMessage());
         }
     }
 
@@ -67,7 +77,7 @@ public class DatabaseManager {
         try {
             conn.close();
         } catch (SQLException e) {
-            System.out.println(e.getMessage());
+            logger.error(e.getMessage());
         }
         File dbFile = new File(dbName);
         if (dbFile.exists()) {
@@ -141,11 +151,35 @@ public class DatabaseManager {
     }
 
     /**
-     * ADDED FIELDS
-    */
+     * ADDED METHODS
+     */
 
-    // WILL QUERY ANY TABLE BASED OFF TABLE NAME DEFINED IN THE @ENTITY ANNOTATION
-    // AND SEARCH BASED OFF ITS PRIMARY KEY @ID ANNOTATION
+    /**
+     * WILL QUERY ANY TABLE BASED OFF TABLE NAME DEFINED IN THE @ENTITY ANNOTATION
+     * AND SEARCH BASED OFF ITS PRIMARY KEY @ID ANNOTATION
+     */
+
+    //SELECTS THE MAX ID AND ADDS ONE FOR THE NEXT IN CASE OF AN INSERT CLAUSE
+    //ASSUMES IDS ARE INTEGER SOMETHING I TYPICALLY DONT WORK WITH. IF ID IS VARCHAR IT WILL FAIL
+    public <T> int getNextId(Class<T> clazz) {
+        if (!clazz.isAnnotationPresent(Entity.class)) {
+            throw new RuntimeException("Class is not an entity");
+        }
+        Entity entity = clazz.getAnnotation(Entity.class);
+        String tableName = entity.tableName();
+        Field idField = getIdField(clazz);
+        String sql = "SELECT MAX(" + idField.getName() + ") FROM " + tableName;
+        PreparedStatement stmt = null;
+        try {
+            stmt = conn.prepareStatement(sql);
+            ResultSet rs = stmt.executeQuery();
+            if (!rs.next()) return 1;
+            return rs.getInt(1) + 1;
+        } catch (SQLException e) {
+            throw new RuntimeException(e);
+        }
+    }
+
     public <T> T findById(Class<T> clazz, Object idValue) throws Exception {
         if (!clazz.isAnnotationPresent(Entity.class)) {
             throw new RuntimeException("Class is not an entity");
@@ -187,6 +221,103 @@ public class DatabaseManager {
         throw new RuntimeException("Field has no column name");
     }
 
+    public <T> T save(T entity) throws Exception {
+        Class<?> clazz = entity.getClass();
+        if (!clazz.isAnnotationPresent(Entity.class)) {
+            throw new RuntimeException("Class is not an entity");
+        }
+        String tableName = clazz.getAnnotation(Entity.class).tableName();
+        Field idField = null;
+        String idColumnName = null;
+        Object idValue = null;
+        List<String> columnNames = new ArrayList<>();
+        List<Object> values = new ArrayList<>();
+        for (Field field : clazz.getDeclaredFields()) {
+            if (field.isAnnotationPresent(Column.class)) {
+                Column column = field.getAnnotation(Column.class);
+                field.setAccessible(true);
+                Object value = field.get(entity);
+                columnNames.add(column.name());
+                values.add(value);
+
+                if (field.isAnnotationPresent(Id.class)) {
+                    idField = field;
+                    idColumnName = column.name();
+                    idValue = value;
+                }
+            }
+        }
+        if (idField == null || idColumnName == null) {
+            throw new RuntimeException("Entity must have a non-null @Id field");
+        }
+        if (idValue == null) {
+            // EP: NO PRIMARY KEY INSERT THE RECORD
+            // GENERATE INTEGER PRIMARY KEY
+            int nextId = getNextId(entity.getClass());
+            idField.set(entity, nextId);
+            String placeholders = String.join(", ", columnNames.stream().map(c -> "?").toArray(String[]::new));
+            String insertSql = "INSERT INTO " + tableName + " (" + String.join(", ", columnNames) + ") VALUES (" + placeholders + ")";
+            try (PreparedStatement insertStmt = conn.prepareStatement(insertSql)) {
+                for (int i = 0; i < values.size(); i++) {
+                    insertStmt.setObject(i + 1, values.get(i));
+                }
+                insertStmt.executeUpdate();
+            }
+        } else {
+            //EP: PRIMARY KEY UPDATE THE RECORD
+            StringBuilder setClause = new StringBuilder();
+            List<Object> updateValues = new ArrayList<>();
+            for (int i = 0; i < columnNames.size(); i++) {
+                String column = columnNames.get(i);
+                Object value = values.get(i);
+                if (!column.equals(idColumnName)) {
+                    if (setClause.length() > 0) setClause.append(", ");
+                    setClause.append(column).append(" = ?");
+                    updateValues.add(value);
+                }
+            }
+            String updateSql = "UPDATE " + tableName + " SET " + setClause + " WHERE " + idColumnName + " = ?";
+            try (PreparedStatement updateStmt = conn.prepareStatement(updateSql)) {
+                for (int i = 0; i < updateValues.size(); i++) {
+                    updateStmt.setObject(i + 1, updateValues.get(i));
+                }
+                updateStmt.setObject(updateValues.size() + 1, idValue);
+                updateStmt.executeUpdate();
+
+            }
+        }
+        return entity;
+    }
+
+    public <T> void delete(T entity) throws Exception {
+        Class<?> clazz = entity.getClass();
+        if (!clazz.isAnnotationPresent(Entity.class)) {
+            throw new RuntimeException("Entity is missing @Entity annotation.");
+        }
+        String tableName = clazz.getAnnotation(Entity.class).tableName();
+        Field idField = null;
+        String idColumnName = null;
+        Object idValue = null;
+        for (Field field : clazz.getDeclaredFields()) {
+            if (field.isAnnotationPresent(Id.class) && field.isAnnotationPresent(Column.class)) {
+                Column column = field.getAnnotation(Column.class);
+                field.setAccessible(true);
+                idField = field;
+                idColumnName = column.name();
+                idValue = field.get(entity);
+                break;
+            }
+        }
+        if (idField == null || idColumnName == null || idValue == null) {
+            throw new RuntimeException("Entity must have a non-null @Id field with @Column.");
+        }
+        String deleteSql = "DELETE FROM " + tableName + " WHERE " + idColumnName + " = ?";
+        try (PreparedStatement stmt = conn.prepareStatement(deleteSql)) {
+            stmt.setObject(1, idValue);
+            stmt.executeUpdate();
+        }
+    }
+
     /**
      * --------------------------- REMOVED STUFF
      */
@@ -226,7 +357,6 @@ public class DatabaseManager {
         return obj;
     }
 
-
     public static JSONObject get(String sql) {
         try {
             ResultSet set = conn.createStatement().executeQuery(sql);
@@ -247,8 +377,13 @@ public class DatabaseManager {
         }
     }
 
+*/
 
-    /// EP: SEPARATING PERSISTENCE FROM SERVICE LAYER
+    /**
+     * EP: MOVING THIS TO SERVICE LAYER.
+     * I would have the Entities and DTO objects work seamlessly with annotations.
+     **/
+    /*
     @Deprecated
     // Controller functions - add your routes here. getItems is provided as an example
     public static JSONArray getItems() {
@@ -261,6 +396,5 @@ public class DatabaseManager {
             return null;
         }
     }
-
     */
 }

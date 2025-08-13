@@ -2,12 +2,15 @@ package com.topbloc.codechallenge;
 
 import com.topbloc.codechallenge.db.DatabaseManager;
 import com.topbloc.codechallenge.entity.Item;
+import com.topbloc.codechallenge.exception.JsonProcessingException;
 import com.topbloc.codechallenge.service.DistributorService;
 import com.topbloc.codechallenge.service.ItemService;
 import com.topbloc.codechallenge.service.JSONService;
 import org.json.simple.JSONObject;
+import org.json.simple.parser.ParseException;
 
 import java.util.Arrays;
+import java.util.InputMismatchException;
 
 import static spark.Spark.*;
 
@@ -55,7 +58,7 @@ public class Main {
                 res.status(404);
                 return "{\"error\": \"Item not found\"}";
             }
-            return JSONService.toJsonObject(item);
+            return JSONService.toJSON(item);
         });
         // DISTRIBUTORS
         get("/distributors/:id", (req, res) -> {
@@ -74,6 +77,23 @@ public class Main {
             }
             return distributor.toJSONString();
         });
+
+        post("/items", (req, res) -> {
+            Item item = null;
+            if (req.body() == null || req.body().isEmpty()) {
+                res.status(400);
+                return "{\"error\": \"Empty Message\"}";
+            }
+            try {
+                item = JSONService.toObject(req.body(), Item.class);
+            } catch (JsonProcessingException e) {
+                res.status(400);
+                return "{\"error\": \"" + e.getMessage()+ "\"}";
+            }
+            Item itemResponse = itemService.create(item);
+            return JSONService.toJSON(itemResponse);
+        });
+
         get("/version", (req, res) -> "TopBloc Code Challenge v1.0");
     }
 }
