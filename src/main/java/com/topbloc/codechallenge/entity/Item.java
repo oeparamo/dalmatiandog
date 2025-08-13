@@ -9,6 +9,7 @@ import com.topbloc.codechallenge.annotation.Id;
 public class Item {
 
     @Id
+    @Column(name = "id")
     private int id;
 
     @Column(name = "name")

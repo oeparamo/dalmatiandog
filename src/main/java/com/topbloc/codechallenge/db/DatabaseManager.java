@@ -221,7 +221,7 @@ public class DatabaseManager {
         throw new RuntimeException("Field has no column name");
     }
 
-    public <T> T save(T entity) throws Exception {
+    public <T> T save(T entity) throws SQLException, Exception {
         Class<?> clazz = entity.getClass();
         if (!clazz.isAnnotationPresent(Entity.class)) {
             throw new RuntimeException("Class is not an entity");
@@ -232,29 +232,36 @@ public class DatabaseManager {
         Object idValue = null;
         List<String> columnNames = new ArrayList<>();
         List<Object> values = new ArrayList<>();
+        boolean isInsertStatement = false;
         for (Field field : clazz.getDeclaredFields()) {
             if (field.isAnnotationPresent(Column.class)) {
                 Column column = field.getAnnotation(Column.class);
                 field.setAccessible(true);
                 Object value = field.get(entity);
                 columnNames.add(column.name());
-                values.add(value);
-
                 if (field.isAnnotationPresent(Id.class)) {
                     idField = field;
                     idColumnName = column.name();
                     idValue = value;
+                    // GENERATE INTEGER PRIMARY KEY AND FLAG ITS AN INSERT STATMENT
+                    if (value == null || (int) value == 0) {
+                        isInsertStatement = true;
+                        int nextId = getNextId(entity.getClass());
+                        values.add(nextId);
+                        // Store the id to send it back as response to the message
+                        field.set(entity, nextId);
+                    }
+                } else {
+                    values.add(value);
                 }
             }
         }
         if (idField == null || idColumnName == null) {
             throw new RuntimeException("Entity must have a non-null @Id field");
         }
-        if (idValue == null) {
-            // EP: NO PRIMARY KEY INSERT THE RECORD
-            // GENERATE INTEGER PRIMARY KEY
-            int nextId = getNextId(entity.getClass());
-            idField.set(entity, nextId);
+        //ASSUMPTION THIS IS AN 'int' so not nullable;
+        // EP: NO PRIMARY KEY INSERT THE RECORD
+        if (isInsertStatement) {
             String placeholders = String.join(", ", columnNames.stream().map(c -> "?").toArray(String[]::new));
             String insertSql = "INSERT INTO " + tableName + " (" + String.join(", ", columnNames) + ") VALUES (" + placeholders + ")";
             try (PreparedStatement insertStmt = conn.prepareStatement(insertSql)) {
@@ -262,6 +269,8 @@ public class DatabaseManager {
                     insertStmt.setObject(i + 1, values.get(i));
                 }
                 insertStmt.executeUpdate();
+            } catch (Exception e) {
+                throw e;
             }
         } else {
             //EP: PRIMARY KEY UPDATE THE RECORD
@@ -283,7 +292,8 @@ public class DatabaseManager {
                 }
                 updateStmt.setObject(updateValues.size() + 1, idValue);
                 updateStmt.executeUpdate();
-
+            } catch (Exception e) {
+                throw e;
             }
         }
         return entity;

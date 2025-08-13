@@ -90,8 +90,17 @@ public class Main {
                 res.status(400);
                 return "{\"error\": \"" + e.getMessage()+ "\"}";
             }
-            Item itemResponse = itemService.create(item);
-            return JSONService.toJSON(itemResponse);
+
+            try{
+                Item itemResponse = itemService.create(item);
+                return JSONService.toJSON(itemResponse);
+            }catch (Exception e) {
+                res.status(500);
+                //I DON'T LIKE SHOWING THAT WE ARE USING SQL LITE.
+                return "{\"error\": \"" + e.getMessage().replace("SQLITE","")+ "\"}";
+            }
+
+
         });
 
         get("/version", (req, res) -> "TopBloc Code Challenge v1.0");
