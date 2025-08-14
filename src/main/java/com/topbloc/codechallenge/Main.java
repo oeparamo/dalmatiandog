@@ -13,6 +13,7 @@ import org.json.simple.parser.ParseException;
 
 import java.util.Arrays;
 import java.util.InputMismatchException;
+import java.util.List;
 
 import static spark.Spark.*;
 
@@ -40,8 +41,9 @@ public class Main {
             return "OK";
         });
 
-        //TODO: Add your routes here. a couple of examples are below
-        // ITEMS
+        /**
+         *  ITEMS
+         */
         get("/items", (req, res) -> {
             String stockStatus = req.queryParams("stockStatus");
             String[] stockStatusCodes = {"over", "low", "out"};
@@ -62,63 +64,56 @@ public class Main {
             }
             return JSONService.toJSON(itemDTO);
         });
-        // DISTRIBUTORS
-        get("/distributors/:id", (req, res) -> {
-            JSONObject distributor = DistributorService.get(req.params(":id"));
-            if (distributor == null) {
-                res.status(404);
-                return "{\"error\": \"Distributor not found\"}";
-            }
-            return distributor.toJSONString();
+        get("/items/:id/distributors", (req, res) -> {
+            return JSONService.toJSON(distributorService.listDistributorsByItem(req.params(":id")));
         });
-        get("/distributors/:id", (req, res) -> {
-            JSONObject distributor = DistributorService.get(req.params(":id"));
-            if (distributor == null) {
-                res.status(404);
-                return "{\"error\": \"Distributor not found\"}";
-            }
-            return distributor.toJSONString();
+        get("/distributors/:id/items", (req, res) -> {
+            return JSONService.toJSON(itemService.listItemsByDistributor(req.params(":id")));
         });
-
         post("/items", (req, res) -> {
             if (req.body() == null || req.body().isEmpty()) {
                 res.status(400);
                 return "{\"error\": \"Empty Message\"}";
             }
-            try{
+            try {
                 Item item = JSONService.toObject(req.body(), Item.class);
                 item = itemService.create(item);
                 return JSONService.toJSON(item);
-            }
-            catch (JsonProcessingException e) {
+            } catch (JsonProcessingException e) {
                 res.status(400);
-                return "{\"error\": \"" + e.getMessage()+ "\"}";
-            }
-            catch (Exception e) {
+                return "{\"error\": \"" + e.getMessage() + "\"}";
+            } catch (Exception e) {
                 res.status(500);
                 //EP: I DON'T LIKE SHOWING THAT WE ARE USING SQL LITE.
-                return "{\"error\": \"" + e.getMessage().replace("SQLITE","")+ "\"}";
+                return "{\"error\": \"" + e.getMessage().replace("SQLITE", "") + "\"}";
             }
         });
+
+
+        /**
+         * DISTRIBUTORS
+         */
+        get("/distributors", (req, res) -> {
+            return JSONService.toJSON(distributorService.list());
+        });
+
 
         post("/distributors", (req, res) -> {
             if (req.body() == null || req.body().isEmpty()) {
                 res.status(400);
                 return "{\"error\": \"Empty Message\"}";
             }
-            try{
+            try {
                 Distributor distributor = JSONService.toObject(req.body(), Distributor.class);
                 distributor = distributorService.create(distributor);
                 return JSONService.toJSON(distributor);
-            }
-            catch (JsonProcessingException e) {
+            } catch (JsonProcessingException e) {
                 res.status(400);
-                return "{\"error\": \"" + e.getMessage()+ "\"}";
-            }
-            catch (Exception e) {
+                return "{\"error\": \"" + e.getMessage() + "\"}";
+            } catch (Exception e) {
                 res.status(500);
                 //EP: I DON'T LIKE SHOWING THAT WE ARE USING SQL LITE.
-                return "{\"error\": \"" + e.getMessage().replace("SQLITE","")+ "\"}";
+                return "{\"error\": \"" + e.getMessage().replace("SQLITE", "") + "\"}";
             }
         });
 

@@ -28,7 +28,6 @@ public class JSONService {
     private static final Logger logger = LoggerFactory.getLogger(JSONService.class);
 
     // CONVERTS JAVA OBJECT TO JSON
-    // TODO: ADD RECURSION
     public static JSONObject toJSON(Object obj) {
         JSONObject jsonObject = new JSONObject();
         if (obj == null) return jsonObject;
@@ -43,8 +42,8 @@ public class JSONService {
                     jsonArray.add(toJSON(item)); // Recursively convert each object
                 }
             }
-            // Wrap list inside a JSON object under a key, e.g., "items"
-            jsonObject.put("items", jsonArray);
+            // Wrap list inside a JSON object under a key
+            jsonObject.put("data", jsonArray);
             return jsonObject;
         }
         Class<?> clazz = obj.getClass();

@@ -1,6 +1,7 @@
 package com.topbloc.codechallenge.service;
 
 import com.topbloc.codechallenge.db.DatabaseManager;
+import com.topbloc.codechallenge.dto.DistributorItemDTO;
 import com.topbloc.codechallenge.dto.ItemDTO;
 import com.topbloc.codechallenge.entity.Item;
 
@@ -67,11 +68,11 @@ public class ItemService {
         }
     }
 
-    public List<ItemDTO> listItemsByDistributor(String distributorId) throws Exception {
-        String sql = "SELECT" +
-                "items.name, " +
-                "items.id, " +
-                "distributor_prices.cost " +
+    public List<DistributorItemDTO> listItemsByDistributor(String distributorId) throws Exception {
+        String sql = "SELECT " +
+                "items.name as name, " +
+                "items.id as id, " +
+                "distributor_prices.cost as cost " +
                 "FROM " +
                 "distributors " +
                 "INNER JOIN " +
@@ -84,7 +85,7 @@ public class ItemService {
                 "distributor_prices.item = items.id " +
                 "WHERE " +
                 "distributors.id = ?";
-        return databaseManager.query(ItemDTO.class, sql, distributorId);
+        return databaseManager.query(DistributorItemDTO.class, sql, distributorId);
     }
 
 }

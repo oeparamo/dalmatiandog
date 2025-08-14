@@ -25,20 +25,30 @@ has the following feature requirements to complete their work:
 - GET routes
   - Inventory routes that return the following:
     - All items in your inventory, including the item name, ID, amount in stock, and total capacity
+    ## GET http://localhost:4567/items
     - All items in your inventory that are currently out of stock, including the item name, ID, amount in stock, and total capacity
+    ## GET http://localhost:4567/items?stockStatus=out
     - All items in your inventory that are currently overstocked, including the item name, ID, amount in stock, and total capacity
+    ## GET http://localhost:4567/items?stockStatus=over
     - All items in your inventory that are currently low on stock (<35%), including the item name, ID, amount in stock, and total capacity
+    ## GET http://localhost:4567/items?stockStatus=low
     - A dynamic route that, when given an ID, returns the item name, ID, amount in stock, and total capacity of that item
+    ## GET http://localhost:4567/items/7
   -  Distributor routes that return the following:
       - All distributors, including the id and name
+      ## GET http://localhost:4567/distributors
       - A dynamic route that, given a distributors ID, returns the items distributed by a given distributor, including the item name, ID, and cost
+      ## GET http://localhost:4567/distributors/2/items
       - A dynamic route that, given an item ID, returns all offerings from all distributors for that item, including the distributor name, ID, and cost
+      ## GET http://localhost:4567/items/3/distributors
 - POST/PUT/DELETE routes
   - Routes that allow you to:
     - Add a new item to the database
+    ## POST http://localhost:4567/items // {"name":"Peppermint Patties"}
     - Add a new item to your inventory
     - Modify an existing item in your inventory
     - Add a distributor
+    ## POST http://localhost:4567/distributors // {"name":"Happy Candy Shoppe"} 
     - Add items to a distributor's catalog (including the cost)
     - Modify the price of an item in a distributor's catalog
     - Get the cheapest price for restocking an item at a given quantity from all distributors
