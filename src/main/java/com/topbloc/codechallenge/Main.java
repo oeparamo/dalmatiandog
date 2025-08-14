@@ -3,17 +3,14 @@ package com.topbloc.codechallenge;
 import com.topbloc.codechallenge.db.DatabaseManager;
 import com.topbloc.codechallenge.dto.ItemDTO;
 import com.topbloc.codechallenge.entity.Distributor;
+import com.topbloc.codechallenge.entity.Inventory;
 import com.topbloc.codechallenge.entity.Item;
 import com.topbloc.codechallenge.exception.JsonProcessingException;
 import com.topbloc.codechallenge.service.DistributorService;
 import com.topbloc.codechallenge.service.ItemService;
 import com.topbloc.codechallenge.service.JSONService;
-import org.json.simple.JSONObject;
-import org.json.simple.parser.ParseException;
 
 import java.util.Arrays;
-import java.util.InputMismatchException;
-import java.util.List;
 
 import static spark.Spark.*;
 
@@ -25,6 +22,7 @@ public class Main {
         DatabaseManager databaseManager = DatabaseManager.getInstance();
         ItemService itemService = new ItemService();
         DistributorService distributorService = new DistributorService();
+
         // EP: NOT STATIC PLEASE
         // DatabaseManager.connect();
         // Don't change this - required for GET and POST requests with the header 'content-type'
@@ -88,7 +86,24 @@ public class Main {
                 return "{\"error\": \"" + e.getMessage().replace("SQLITE", "") + "\"}";
             }
         });
-
+        post("/items/inventory", (req, res) -> {
+            if (req.body() == null || req.body().isEmpty()) {
+                res.status(400);
+                return "{\"error\": \"Empty Message\"}";
+            }
+            try {
+                Inventory inventory = JSONService.toObject(req.body(), Inventory.class);
+                inventory = itemService.createInventory(inventory);
+                return JSONService.toJSON(inventory);
+            } catch (JsonProcessingException e) {
+                res.status(400);
+                return "{\"error\": \"" + e.getMessage() + "\"}";
+            } catch (Exception e) {
+                res.status(500);
+                //EP: I DON'T LIKE SHOWING THAT WE ARE USING SQL LITE.
+                return "{\"error\": \"" + e.getMessage().replace("SQLITE", "") + "\"}";
+            }
+        });
 
         /**
          * DISTRIBUTORS

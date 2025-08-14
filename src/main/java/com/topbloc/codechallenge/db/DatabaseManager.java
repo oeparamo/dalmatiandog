@@ -11,6 +11,7 @@ import java.lang.reflect.Field;
 import java.lang.reflect.InvocationTargetException;
 import java.sql.*;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
 
 /**
@@ -90,6 +91,7 @@ public class DatabaseManager {
         seedDatabase();
     }
 
+    // TODO: add AUTOINCREMENT on these ids to not be doing max +1
     // Schema function to reset the database if needed - do not change
     private static void applySchema() {
         String itemsSql = "CREATE TABLE IF NOT EXISTS items (\n"
@@ -240,7 +242,17 @@ public class DatabaseManager {
             field.setAccessible(true);
             String column = getColumnName(field);
             Object value = rs.getObject(column);
-            field.set(obj, value);
+            if (field.getType().isAnnotationPresent(Entity.class)) {
+                Object reference = value.getClass().getDeclaredConstructor().newInstance();
+                Field idField = Arrays.stream(reference.getClass().getDeclaredFields()).filter(e -> e.isAnnotationPresent(Id.class)).findFirst().get();
+                idField.setAccessible(true);
+                //TODO: Fix Hardcoded INT
+                idField.set(reference, Integer.valueOf(value.toString()));
+                field.set(obj, reference);
+            } else {
+                field.set(obj, value);
+            }
+
         }
         return obj;
     }
@@ -255,7 +267,7 @@ public class DatabaseManager {
     private String getColumnName(Field field) {
         if (field.isAnnotationPresent(Column.class)) {
             return field.getAnnotation(Column.class).name();
-        } else  {
+        } else {
             return field.getName(); // fallback
         }
         //throw new RuntimeException("Field has no column name");
@@ -289,8 +301,13 @@ public class DatabaseManager {
                         int nextId = getNextId(entity.getClass());
                         values.add(nextId);
                         // Store the id to send it back as response to the message
-                        field.set(entity, nextId);
+                        idValue = nextId;
                     }
+                } else if (value.getClass().isAnnotationPresent(Entity.class)) {
+                    //GET THE ID OF THE NESTED ENTITY
+                    Field idReferenceField = Arrays.stream(value.getClass().getDeclaredFields()).filter(e -> e.isAnnotationPresent(Id.class)).findFirst().get();
+                    idReferenceField.setAccessible(true);
+                    values.add(idReferenceField.get(value));
                 } else {
                     values.add(value);
                 }
@@ -336,7 +353,7 @@ public class DatabaseManager {
                 throw e;
             }
         }
-        return entity;
+        return (T) findById(entity.getClass(), idValue);
     }
 
     public <T> void delete(T entity) throws Exception {

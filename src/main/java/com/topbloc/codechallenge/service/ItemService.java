@@ -3,6 +3,7 @@ package com.topbloc.codechallenge.service;
 import com.topbloc.codechallenge.db.DatabaseManager;
 import com.topbloc.codechallenge.dto.DistributorItemDTO;
 import com.topbloc.codechallenge.dto.ItemDTO;
+import com.topbloc.codechallenge.entity.Inventory;
 import com.topbloc.codechallenge.entity.Item;
 
 import java.util.ArrayList;
@@ -34,7 +35,14 @@ public class ItemService {
 
     public Item create(Item item) throws Exception {
         //ADD VALIDATION IF NEEDED
+        //TODO: Map DTO to Entity
         return databaseManager.save(item);
+    }
+
+    public Inventory createInventory(Inventory inventory) throws Exception {
+        //ADD VALIDATION IF NEEDED
+        //TODO: Map DTO to Entity
+        return databaseManager.save(inventory);
     }
 
     public List<ItemDTO> list(String stockStatus) throws Exception {

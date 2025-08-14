@@ -1,5 +1,7 @@
 package com.topbloc.codechallenge.service;
 
+import com.topbloc.codechallenge.annotation.Entity;
+import com.topbloc.codechallenge.annotation.Id;
 import com.topbloc.codechallenge.exception.JsonProcessingException;
 import org.json.simple.JSONArray;
 import org.json.simple.JSONObject;
@@ -98,8 +100,17 @@ public class JSONService {
                 if (!json.containsKey(key) || json.get(key) == null) continue;
                 Object value = json.get(key);
                 Class<?> fieldType = field.getType();
+                // IS THIS AN ENTITY
+                if (fieldType.isAnnotationPresent(Entity.class)) {
+                    Object reference = fieldType.getDeclaredConstructor().newInstance();
+                    Field idField = Arrays.stream(reference.getClass().getDeclaredFields()).filter(e -> e.isAnnotationPresent(Id.class)).findFirst().get();
+                    idField.setAccessible(true);
+                    //TODO: Fix Hardcoded INT
+                    idField.set(reference, Integer.valueOf(value.toString()));
+                    field.set(obj, reference);
+                }
                 // Handle primitives and String
-                if (fieldType == int.class || fieldType == Integer.class) {
+                else if (fieldType == int.class || fieldType == Integer.class) {
                     field.set(obj, ((Number) value).intValue());
                 } else if (fieldType == long.class || fieldType == Long.class) {
                     field.set(obj, ((Number) value).longValue());

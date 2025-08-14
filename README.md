@@ -46,6 +46,7 @@ has the following feature requirements to complete their work:
     - Add a new item to the database
     ## POST http://localhost:4567/items // {"name":"Peppermint Patties"}
     - Add a new item to your inventory
+    ## POST http://localhost:4567/items/inventory // {"item":1,"stock":3,"capacity:"15"}
     - Modify an existing item in your inventory
     - Add a distributor
     ## POST http://localhost:4567/distributors // {"name":"Happy Candy Shoppe"} 
