@@ -3,6 +3,8 @@ package com.topbloc.codechallenge.service;
 import com.topbloc.codechallenge.db.DatabaseManager;
 import com.topbloc.codechallenge.dto.DistributorItemDTO;
 import com.topbloc.codechallenge.dto.ItemDTO;
+import com.topbloc.codechallenge.dto.ItemMinimalStockDTO;
+import com.topbloc.codechallenge.entity.Distributor;
 import com.topbloc.codechallenge.entity.Inventory;
 import com.topbloc.codechallenge.entity.Item;
 
@@ -37,6 +39,27 @@ public class ItemService {
         //ADD VALIDATION IF NEEDED
         //TODO: Map DTO to Entity
         return databaseManager.save(item);
+    }
+
+    public void delete(Object itemId) throws Exception {
+        Item item = databaseManager.findById(Item.class, itemId);
+        databaseManager.delete(item);
+    }
+
+    public List<ItemMinimalStockDTO> getMinimalRestock() throws Exception {
+        String sql = "\n" +
+                "SELECT item,distributor, MIN(cost) as minimalCost\n" +
+                "FROM\n" +
+                "(\n" +
+                "\tSELECT * FROM distributor_prices where distributor_prices.item in ( SELECT\n" +
+                "\tinventory.item\n" +
+                "FROM\n" +
+                "\tinventory\n" +
+                "WHERE\n" +
+                "\tinventory.stock > inventory.capacity )\n" +
+                ")\n" +
+                "GROUP BY item;\n";
+        return databaseManager.query(ItemMinimalStockDTO.class, sql);
     }
 
     public Inventory createInventory(Inventory inventory) throws Exception {
@@ -101,4 +124,12 @@ public class ItemService {
         return databaseManager.query(DistributorItemDTO.class, sql, distributorId);
     }
 
+    //TODO: Should be a DTO.. i wont be doing boilerplate
+    public Item update(Item itemDTO) throws Exception {
+        //IM REALLY MISSING THE MAPPER HERE
+        Item item = databaseManager.findById(Item.class, itemDTO.getId());
+        item.setName(itemDTO.getName());
+        databaseManager.save(item);
+        return item;
+    }
 }

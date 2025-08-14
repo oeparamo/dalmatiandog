@@ -65,6 +65,12 @@ public class DistributorService {
         return databaseManager.save(distributorPrice);
     }
 
+    public void delete(Object distributorId) throws Exception {
+        //TODO: NOT FOUND EXCEPTION
+        Distributor distributor = databaseManager.findById(Distributor.class, distributorId);
+        databaseManager.delete(distributor);
+    }
+
     public DistributorPrices getDistributorPrice(Distributor distributor, Item item) throws NoSuchElementException, Exception {
         //TODO: ENTITIES WITH PLURAL NAMES GET CONFUSING HERE
         String sql = "SELECT\n" +

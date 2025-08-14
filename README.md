@@ -48,15 +48,19 @@ has the following feature requirements to complete their work:
     - Add a new item to your inventory
     ## POST http://localhost:4567/items/inventory // {"item":{"id":19},"stock":3,"capacity":15}
     - Modify an existing item in your inventory
+    ## PUT http://localhost:4567/items/2 // {"name":"Jolly Candy Corn"}
     - Add a distributor
     ## POST http://localhost:4567/distributors // {"name":"Happy Candy Shoppe"} 
     - Add items to a distributor's catalog (including the cost)
     ## POST http://localhost:4567/distributors/2/items // {"item":{"id":1},"cost":20.43}
     - Modify the price of an item in a distributor's catalog
-    # PATCH http://localhost:4567/distributors/2/items // {"item":{"id":1},"cost":20.43}
+    ## PATCH http://localhost:4567/distributors/2/items // {"item":{"id":1},"cost":183}
     - Get the cheapest price for restocking an item at a given quantity from all distributors
+    ## GET http://localhost:4567/items/minimalRestock
     - Delete an existing item from your inventory
+    - ## DELETE http://localhost:4567/distributors/4 
     - Delete an existing distributor given their ID
+    - ## DELETE http://localhost:4567/distributors/1
 - Challenges
   - Implement a route that streams database updates to a client over an open connection. Use any protocol you want to accomplish this.
   - Create a React front-end client that can query the API. Only basic functionality is all we're looking for here, a SPA with buttons and text boxes that execute API calls is fine.

@@ -30,7 +30,7 @@ public class Main {
         options("/*",
                 (req, res) -> {
                     res.header("Access-Control-Allow-Headers", "content-type");
-                    res.header("Access-Control-Allow-Methods", "GET, POST, PUT, DELETE");
+                    res.header("Access-Control-Allow-Methods", "GET, POST, PUT,PATCH, DELETE");
                     return "OK";
                 });
 
@@ -60,6 +60,9 @@ public class Main {
         get("/items/csv", (req, res) ->
                 itemService.exportCSV()
         );
+        get("/items/minimalRestock", (req, res) -> {
+            return JSONService.toJSON(itemService.getMinimalRestock());
+        });
 
         get("/items/:id", (req, res) -> {
             ItemDTO itemDTO = itemService.findById(req.params(":id"));
@@ -73,6 +76,7 @@ public class Main {
         get("/items/:id/distributors", (req, res) -> {
             return JSONService.toJSON(distributorService.listDistributorsByItem(req.params(":id")));
         });
+
         get("/distributors/:id/items", (req, res) -> {
             return JSONService.toJSON(itemService.listItemsByDistributor(req.params(":id")));
         });
@@ -120,6 +124,34 @@ public class Main {
                 return "{\"error\": \"" + e.getMessage().replace("SQLITE", "") + "\"}";
             }
         });
+
+        delete("/items/:id", (req, res) -> {
+            //TODO: Missing Response Code
+            itemService.delete(req.params(":id"));
+            return "OK";
+        });
+
+        put("/items/:id", (req, res) -> {
+            if (req.body() == null || req.body().isEmpty()) {
+                res.status(400);
+                return "{\"error\": \"Empty Message\"}";
+            }
+            try {
+                //TODO: Inconsistencies this should use the DTO
+                Item item = JSONService.toObject(req.body(), Item.class);
+                item.setId(Integer.parseInt(req.params(":id")));
+                item = itemService.update(item);
+                return JSONService.toJSON(item);
+            } catch (JsonProcessingException e) {
+                res.status(400);
+                return "{\"error\": \"" + e.getMessage() + "\"}";
+            } catch (Exception e) {
+                res.status(500);
+                //EP: I DON'T LIKE SHOWING THAT WE ARE USING SQL LITE.
+                return "{\"error\": \"" + e.getMessage().replace("SQLITE", "") + "\"}";
+            }
+        });
+
         post("/items/inventory", (req, res) -> {
             if (req.body() == null || req.body().isEmpty()) {
                 res.status(400);
@@ -164,6 +196,12 @@ public class Main {
                 //EP: I DON'T LIKE SHOWING THAT WE ARE USING SQL LITE.
                 return "{\"error\": \"" + e.getMessage().replace("SQLITE", "") + "\"}";
             }
+        });
+
+        delete("/distributors/:id", (req, res) -> {
+            //TODO: Missing resposne code for not found
+            distributorService.delete(req.params(":id"));
+            return "OK";
         });
 
         get("/version", (req, res) -> "TopBloc Code Challenge v1.0");
