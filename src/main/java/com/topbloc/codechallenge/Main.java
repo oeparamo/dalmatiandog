@@ -96,10 +96,9 @@ public class Main {
                 return JSONService.toJSON(itemResponse);
             }catch (Exception e) {
                 res.status(500);
-                //I DON'T LIKE SHOWING THAT WE ARE USING SQL LITE.
+                //EP: I DON'T LIKE SHOWING THAT WE ARE USING SQL LITE.
                 return "{\"error\": \"" + e.getMessage().replace("SQLITE","")+ "\"}";
             }
-
 
         });
 
