@@ -1,9 +1,8 @@
 package com.topbloc.codechallenge.service;
 
 import com.topbloc.codechallenge.db.DatabaseManager;
-import com.topbloc.codechallenge.entity.Distributor;
+import com.topbloc.codechallenge.dto.ItemDTO;
 import com.topbloc.codechallenge.entity.Item;
-import org.json.simple.JSONArray;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -12,8 +11,24 @@ public class ItemService {
 
     DatabaseManager databaseManager = DatabaseManager.getInstance();
 
-    public Item findBy(String id) throws Exception {
-        return databaseManager.findById(Item.class, id);
+    /**
+     * Wishing I had time to try and do a fluent loader and a mapper to not write sql.
+     */
+    public ItemDTO findById(String id) throws Exception {
+        String sql = "SELECT " +
+                "items.id as id, " +
+                "items.name as name, " +
+                "inventory.stock as stock, " +
+                "inventory.capacity as capacity " +
+                "FROM " +
+                "inventory " +
+                "INNER JOIN " +
+                "items " +
+                "ON " +
+                "inventory.item = items.id " +
+                "WHERE items.id = ?";
+        List<ItemDTO> query = databaseManager.query(ItemDTO.class, sql, id);
+        return query.isEmpty() ? null : query.get(0);
     }
 
     public Item create(Item item) throws Exception {
@@ -21,11 +36,7 @@ public class ItemService {
         return databaseManager.save(item);
     }
 
-    public List<Item> list() throws Exception {
-        return databaseManager.list(Item.class);
-    }
-
-    public static JSONArray list(String stockStatus) {
+    public List<ItemDTO> list(String stockStatus) throws Exception {
         List<String> clauses = new ArrayList<>();
         String sql = "SELECT " +
                 "items.id as id, " +
@@ -39,8 +50,7 @@ public class ItemService {
                 "ON " +
                 "inventory.item = items.id";
         if (stockStatus == null) {
-            return null;
-            //return DatabaseManager.list(sql);
+            return databaseManager.query(ItemDTO.class, sql);
         } else {
             switch (stockStatus) {
                 case "out":
@@ -53,13 +63,11 @@ public class ItemService {
                     clauses.add("inventory.stock > inventory.capacity");
                     break;
             }
-            return null;
-            //return DatabaseManager.list(sql + " WHERE " + String.join(" AND ", clauses));
+            return databaseManager.query(ItemDTO.class, sql + " WHERE " + String.join(" AND ", clauses));
         }
     }
 
-    public static JSONArray listItemsByDistributor(String distributorId) {
-        List<String> clauses = new ArrayList<>();
+    public List<ItemDTO> listItemsByDistributor(String distributorId) throws Exception {
         String sql = "SELECT" +
                 "items.name, " +
                 "items.id, " +
@@ -75,9 +83,8 @@ public class ItemService {
                 "ON " +
                 "distributor_prices.item = items.id " +
                 "WHERE " +
-                "distributors.id = 2";
-        return null;
+                "distributors.id = ?";
+        return databaseManager.query(ItemDTO.class, sql, distributorId);
     }
-
 
 }

@@ -197,6 +197,10 @@ public class DatabaseManager {
         return getObject(clazz, rs);
     }
 
+    // I would have liked to try and build a fluent loader
+    // databaseManager.load(Item.class).id(123).execute();
+    // databaseManager.load(Item.class).fetch(Inventory.class).execute() and build the object and then put on a DTO.
+    // but no time.
     public <T> List<T> list(Class<T> clazz) throws Exception {
         if (!clazz.isAnnotationPresent(Entity.class)) {
             throw new RuntimeException("Class is not an entity");
@@ -204,11 +208,9 @@ public class DatabaseManager {
         List<T> list = new ArrayList<>();
         Entity entity = clazz.getAnnotation(Entity.class);
         String tableName = entity.tableName();
-        Field idField = getIdField(clazz);
         String sql = "SELECT * FROM " + tableName;
         PreparedStatement stmt = conn.prepareStatement(sql);
         ResultSet rs = stmt.executeQuery();
-        if (!rs.next()) return null;
         while (rs.next()) {
             T obj = getObject(clazz, rs);
             list.add(obj);
@@ -216,15 +218,29 @@ public class DatabaseManager {
         return list;
     }
 
+    public <T> List<T> query(Class<T> clazz, String sql, Object... params) throws Exception {
+        List<T> list = new ArrayList<>();
+        try (PreparedStatement stmt = conn.prepareStatement(sql)) {
+            for (int i = 0; i < params.length; i++) {
+                stmt.setObject(i + 1, params[i]); // JDBC is 1-indexed
+            }
+            try (ResultSet rs = stmt.executeQuery()) {
+                while (rs.next()) {
+                    T obj = getObject(clazz, rs);
+                    list.add(obj);
+                }
+            }
+        }
+        return list;
+    }
+
     private <T> T getObject(Class<T> clazz, ResultSet rs) throws InstantiationException, IllegalAccessException, InvocationTargetException, NoSuchMethodException, SQLException {
         T obj = clazz.getDeclaredConstructor().newInstance();
         for (Field field : clazz.getDeclaredFields()) {
-            if (field.isAnnotationPresent(Column.class) || field.isAnnotationPresent(Id.class)) {
-                field.setAccessible(true);
-                String column = getColumnName(field);
-                Object value = rs.getObject(column);
-                field.set(obj, value);
-            }
+            field.setAccessible(true);
+            String column = getColumnName(field);
+            Object value = rs.getObject(column);
+            field.set(obj, value);
         }
         return obj;
     }
@@ -239,10 +255,10 @@ public class DatabaseManager {
     private String getColumnName(Field field) {
         if (field.isAnnotationPresent(Column.class)) {
             return field.getAnnotation(Column.class).name();
-        } else if (field.isAnnotationPresent(Id.class)) {
+        } else  {
             return field.getName(); // fallback
         }
-        throw new RuntimeException("Field has no column name");
+        //throw new RuntimeException("Field has no column name");
     }
 
     public <T> T save(T entity) throws SQLException, Exception {

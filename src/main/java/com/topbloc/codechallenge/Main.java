@@ -1,6 +1,7 @@
 package com.topbloc.codechallenge;
 
 import com.topbloc.codechallenge.db.DatabaseManager;
+import com.topbloc.codechallenge.dto.ItemDTO;
 import com.topbloc.codechallenge.entity.Distributor;
 import com.topbloc.codechallenge.entity.Item;
 import com.topbloc.codechallenge.exception.JsonProcessingException;
@@ -45,21 +46,21 @@ public class Main {
             String stockStatus = req.queryParams("stockStatus");
             String[] stockStatusCodes = {"over", "low", "out"};
             if (stockStatus == null) {
-                return JSONService.toJSON(itemService.list());
+                return JSONService.toJSON(itemService.list(null));
             }
             if (!Arrays.asList(stockStatusCodes).contains(stockStatus)) {
                 res.status(400);
                 return "{\"error\": \"Valid stockStatus are " + Arrays.toString(stockStatusCodes);
             }
-            return ItemService.list(stockStatus);
+            return JSONService.toJSON(itemService.list(stockStatus));
         });
         get("/items/:id", (req, res) -> {
-            Item item = databaseManager.findById(Item.class, req.params(":id"));
-            if (item == null) {
+            ItemDTO itemDTO = itemService.findById(req.params(":id"));
+            if (itemDTO == null) {
                 res.status(404);
                 return "{\"error\": \"Item not found\"}";
             }
-            return JSONService.toJSON(item);
+            return JSONService.toJSON(itemDTO);
         });
         // DISTRIBUTORS
         get("/distributors/:id", (req, res) -> {
