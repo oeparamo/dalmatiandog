@@ -33,6 +33,21 @@ public class JSONService {
     public static JSONObject toJSON(Object obj) {
         JSONObject jsonObject = new JSONObject();
         if (obj == null) return jsonObject;
+        if (obj instanceof ArrayList<?>) {
+            JSONArray jsonArray = new JSONArray();
+            for (Object item : (ArrayList<?>) obj) {
+                if (item == null) {
+                    jsonArray.add(null);
+                } else if (isPrimitiveOrWrapper(item) || item instanceof String) {
+                    jsonArray.add(item);
+                } else {
+                    jsonArray.add(toJSON(item)); // Recursively convert each object
+                }
+            }
+            // Wrap list inside a JSON object under a key, e.g., "items"
+            jsonObject.put("items", jsonArray);
+            return jsonObject;
+        }
         Class<?> clazz = obj.getClass();
         Field[] fields = clazz.getDeclaredFields();
         for (Field field : fields) {
@@ -78,7 +93,7 @@ public class JSONService {
     public static <T> T toObject(JSONObject json, Class<T> clazz) throws JsonProcessingException {
         try {
             T obj = clazz.getDeclaredConstructor().newInstance();
-            isJSONEntityValid(json,clazz);
+            isJSONEntityValid(json, clazz);
             for (Field field : clazz.getDeclaredFields()) {
                 field.setAccessible(true);
                 String key = field.getName();
@@ -112,7 +127,7 @@ public class JSONService {
                         Class<?> genericClass = (Class<?>) pt.getActualTypeArguments()[0];
                         List<Object> list = new ArrayList<>();
                         for (Object item : array) {
-                            if (isPrimitiveOrWrapperOrString(genericClass)) {
+                            if (isPrimitiveOrWrapper(genericClass)) {
                                 list.add(item);
                             } else if (item instanceof JSONObject) {
                                 Object nestedItem = toObject((JSONObject) item, genericClass);
@@ -130,11 +145,18 @@ public class JSONService {
         }
     }
 
-    private static boolean isPrimitiveOrWrapperOrString(Class<?> type) {
-        return type.isPrimitive() ||
-                type == Integer.class || type == Long.class ||
-                type == Double.class || type == Boolean.class ||
-                type == String.class;
+    private static boolean isPrimitiveOrWrapper(Object obj) {
+        if (obj == null) return false;
+        Class<?> clazz = obj.getClass();
+        return clazz.isPrimitive()
+                || clazz == Boolean.class
+                || clazz == Byte.class
+                || clazz == Character.class
+                || clazz == Short.class
+                || clazz == Integer.class
+                || clazz == Long.class
+                || clazz == Float.class
+                || clazz == Double.class;
     }
 
 }

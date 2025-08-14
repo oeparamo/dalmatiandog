@@ -51,4 +51,5 @@ public class Inventory {
     public void setCapacity(int capacity) {
         this.capacity = capacity;
     }
+
 }

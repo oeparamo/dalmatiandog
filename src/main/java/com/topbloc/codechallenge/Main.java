@@ -1,6 +1,7 @@
 package com.topbloc.codechallenge;
 
 import com.topbloc.codechallenge.db.DatabaseManager;
+import com.topbloc.codechallenge.entity.Distributor;
 import com.topbloc.codechallenge.entity.Item;
 import com.topbloc.codechallenge.exception.JsonProcessingException;
 import com.topbloc.codechallenge.service.DistributorService;
@@ -44,7 +45,7 @@ public class Main {
             String stockStatus = req.queryParams("stockStatus");
             String[] stockStatusCodes = {"over", "low", "out"};
             if (stockStatus == null) {
-                return ItemService.list(null);
+                return JSONService.toJSON(itemService.list());
             }
             if (!Arrays.asList(stockStatusCodes).contains(stockStatus)) {
                 res.status(400);
@@ -79,27 +80,45 @@ public class Main {
         });
 
         post("/items", (req, res) -> {
-            Item item = null;
             if (req.body() == null || req.body().isEmpty()) {
                 res.status(400);
                 return "{\"error\": \"Empty Message\"}";
             }
-            try {
-                item = JSONService.toObject(req.body(), Item.class);
-            } catch (JsonProcessingException e) {
+            try{
+                Item item = JSONService.toObject(req.body(), Item.class);
+                item = itemService.create(item);
+                return JSONService.toJSON(item);
+            }
+            catch (JsonProcessingException e) {
                 res.status(400);
                 return "{\"error\": \"" + e.getMessage()+ "\"}";
             }
-
-            try{
-                Item itemResponse = itemService.create(item);
-                return JSONService.toJSON(itemResponse);
-            }catch (Exception e) {
+            catch (Exception e) {
                 res.status(500);
                 //EP: I DON'T LIKE SHOWING THAT WE ARE USING SQL LITE.
                 return "{\"error\": \"" + e.getMessage().replace("SQLITE","")+ "\"}";
             }
+        });
 
+        post("/distributors", (req, res) -> {
+            if (req.body() == null || req.body().isEmpty()) {
+                res.status(400);
+                return "{\"error\": \"Empty Message\"}";
+            }
+            try{
+                Distributor distributor = JSONService.toObject(req.body(), Distributor.class);
+                distributor = distributorService.create(distributor);
+                return JSONService.toJSON(distributor);
+            }
+            catch (JsonProcessingException e) {
+                res.status(400);
+                return "{\"error\": \"" + e.getMessage()+ "\"}";
+            }
+            catch (Exception e) {
+                res.status(500);
+                //EP: I DON'T LIKE SHOWING THAT WE ARE USING SQL LITE.
+                return "{\"error\": \"" + e.getMessage().replace("SQLITE","")+ "\"}";
+            }
         });
 
         get("/version", (req, res) -> "TopBloc Code Challenge v1.0");

@@ -1,6 +1,7 @@
 package com.topbloc.codechallenge.service;
 
 import com.topbloc.codechallenge.db.DatabaseManager;
+import com.topbloc.codechallenge.entity.Distributor;
 import com.topbloc.codechallenge.entity.Item;
 import org.json.simple.JSONArray;
 
@@ -11,14 +12,17 @@ public class ItemService {
 
     DatabaseManager databaseManager = DatabaseManager.getInstance();
 
-    public Item findBy(String id) {
-
-        return null;
+    public Item findBy(String id) throws Exception {
+        return databaseManager.findById(Item.class, id);
     }
 
     public Item create(Item item) throws Exception {
-        //ADD VALIDATION IF
+        //ADD VALIDATION IF NEEDED
         return databaseManager.save(item);
+    }
+
+    public List<Item> list() throws Exception {
+        return databaseManager.list(Item.class);
     }
 
     public static JSONArray list(String stockStatus) {

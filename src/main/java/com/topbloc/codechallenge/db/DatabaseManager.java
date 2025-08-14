@@ -8,6 +8,7 @@ import org.slf4j.LoggerFactory;
 
 import java.io.File;
 import java.lang.reflect.Field;
+import java.lang.reflect.InvocationTargetException;
 import java.sql.*;
 import java.util.ArrayList;
 import java.util.List;
@@ -161,7 +162,7 @@ public class DatabaseManager {
 
     //SELECTS THE MAX ID AND ADDS ONE FOR THE NEXT IN CASE OF AN INSERT CLAUSE
     //ASSUMES IDS ARE INTEGER SOMETHING I TYPICALLY DONT WORK WITH. IF ID IS VARCHAR IT WILL FAIL
-    public <T> int getNextId(Class<T> clazz) {
+    private <T> int getNextId(Class<T> clazz) {
         if (!clazz.isAnnotationPresent(Entity.class)) {
             throw new RuntimeException("Class is not an entity");
         }
@@ -193,6 +194,29 @@ public class DatabaseManager {
         stmt.setObject(1, idValue);
         ResultSet rs = stmt.executeQuery();
         if (!rs.next()) return null;
+        return getObject(clazz, rs);
+    }
+
+    public <T> List<T> list(Class<T> clazz) throws Exception {
+        if (!clazz.isAnnotationPresent(Entity.class)) {
+            throw new RuntimeException("Class is not an entity");
+        }
+        List<T> list = new ArrayList<>();
+        Entity entity = clazz.getAnnotation(Entity.class);
+        String tableName = entity.tableName();
+        Field idField = getIdField(clazz);
+        String sql = "SELECT * FROM " + tableName;
+        PreparedStatement stmt = conn.prepareStatement(sql);
+        ResultSet rs = stmt.executeQuery();
+        if (!rs.next()) return null;
+        while (rs.next()) {
+            T obj = getObject(clazz, rs);
+            list.add(obj);
+        }
+        return list;
+    }
+
+    private <T> T getObject(Class<T> clazz, ResultSet rs) throws InstantiationException, IllegalAccessException, InvocationTargetException, NoSuchMethodException, SQLException {
         T obj = clazz.getDeclaredConstructor().newInstance();
         for (Field field : clazz.getDeclaredFields()) {
             if (field.isAnnotationPresent(Column.class) || field.isAnnotationPresent(Id.class)) {
@@ -327,6 +351,7 @@ public class DatabaseManager {
             stmt.executeUpdate();
         }
     }
+
 
     /**
      * --------------------------- REMOVED STUFF
