@@ -1,0 +1,13 @@
+version: '3.8'
+
+services:
+  app:
+    build: .
+    container_name: sqlite-app
+    ports:
+      - "8080:8080"  # Or remove if no web server
+    volumes:
+      - sqlite_data:/app  # Persist DB file
+
+volumes:
+  sqlite_data:
