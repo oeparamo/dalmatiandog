@@ -4,9 +4,7 @@ import com.topbloc.codechallenge.annotation.Column;
 import com.topbloc.codechallenge.annotation.Entity;
 import com.topbloc.codechallenge.annotation.Id;
 
-import java.math.BigDecimal;
-
-@Entity(tableName = "distributor_price")
+@Entity(tableName = "distributor_prices")
 public class DistributorPrices {
 
     @Id
@@ -20,7 +18,8 @@ public class DistributorPrices {
     private Item item;
 
     @Column(name = "cost")
-    private BigDecimal cost;
+    //TODO: Big decimal would be better here please.. hurts my eyes
+    private Double cost;
 
     public int getId() {
         return id;
@@ -46,11 +45,11 @@ public class DistributorPrices {
         this.item = item;
     }
 
-    public BigDecimal getCost() {
+    public Double getCost() {
         return cost;
     }
 
-    public void setCost(BigDecimal cost) {
+    public void setCost(Double cost) {
         this.cost = cost;
     }
 }

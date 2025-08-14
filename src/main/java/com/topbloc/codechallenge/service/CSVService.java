@@ -27,7 +27,6 @@ public class CSVService {
             }
             sb.append("\n");
         }
-
         return sb.toString();
     }
 

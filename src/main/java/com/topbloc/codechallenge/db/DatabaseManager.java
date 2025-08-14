@@ -13,6 +13,7 @@ import java.sql.*;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
+import java.util.stream.Collectors;
 
 /**
  * EP: I HEAVILY CHANGED THIS FILE TO MAKE IT A ONE-STOP SHOP FOR CRUD OPERATIONS TO WORK WITH THE DATABASE.
@@ -246,7 +247,6 @@ public class DatabaseManager {
                 Object reference = field.getType().getDeclaredConstructor().newInstance();
                 Field idField = Arrays.stream(reference.getClass().getDeclaredFields()).filter(e -> e.isAnnotationPresent(Id.class)).findFirst().get();
                 idField.setAccessible(true);
-                //TODO: Fix Hardcoded INT
                 idField.set(reference, value);
                 field.set(obj, reference);
             } else {
@@ -333,7 +333,10 @@ public class DatabaseManager {
             //EP: PRIMARY KEY UPDATE THE RECORD
             StringBuilder setClause = new StringBuilder();
             List<Object> updateValues = new ArrayList<>();
-            for (int i = 0; i < columnNames.size(); i++) {
+            //TODO: Try to make it final or avoid reassignin to create an extra variable.
+            final String idc = idColumnName;
+            List<String> columnsThatAreNotIds = columnNames.stream().filter(e -> !e.equals(idc)).collect(Collectors.toList());
+            for (int i = 0; i < columnsThatAreNotIds.size(); i++) {
                 String column = columnNames.get(i);
                 Object value = values.get(i);
                 if (!column.equals(idColumnName)) {
@@ -342,6 +345,7 @@ public class DatabaseManager {
                     updateValues.add(value);
                 }
             }
+            updateValues.add(idValue);
             String updateSql = "UPDATE " + tableName + " SET " + setClause + " WHERE " + idColumnName + " = ?";
             try (PreparedStatement updateStmt = conn.prepareStatement(updateSql)) {
                 for (int i = 0; i < updateValues.size(); i++) {

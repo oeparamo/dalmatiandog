@@ -1,6 +1,7 @@
 package com.topbloc.codechallenge;
 
 import com.topbloc.codechallenge.db.DatabaseManager;
+import com.topbloc.codechallenge.dto.DistributorItemDTO;
 import com.topbloc.codechallenge.dto.ItemDTO;
 import com.topbloc.codechallenge.entity.Distributor;
 import com.topbloc.codechallenge.entity.Inventory;
@@ -75,6 +76,32 @@ public class Main {
         get("/distributors/:id/items", (req, res) -> {
             return JSONService.toJSON(itemService.listItemsByDistributor(req.params(":id")));
         });
+        post("/distributors/:id/items", (req, res) -> {
+            try {
+                DistributorItemDTO distributorItemDTO = JSONService.toObject(req.body(), DistributorItemDTO.class);
+                return JSONService.toJSON(distributorService.addItem(req.params(":id"), distributorItemDTO));
+            } catch (JsonProcessingException e) {
+                res.status(400);
+                return "{\"error\": \"" + e.getMessage() + "\"}";
+            } catch (Exception e) {
+                res.status(500);
+                //EP: I DON'T LIKE SHOWING THAT WE ARE USING SQL LITE.
+                return "{\"error\": \"" + e.getMessage().replace("SQLITE", "") + "\"}";
+            }
+        });
+        patch("/distributors/:id/items", (req, res) -> {
+            try {
+                DistributorItemDTO distributorItemDTO = JSONService.toObject(req.body(), DistributorItemDTO.class);
+                return JSONService.toJSON(distributorService.updateItem(req.params(":id"), distributorItemDTO));
+            } catch (JsonProcessingException e) {
+                res.status(400);
+                return "{\"error\": \"" + e.getMessage() + "\"}";
+            } catch (Exception e) {
+                res.status(500);
+                //EP: I DON'T LIKE SHOWING THAT WE ARE USING SQL LITE.
+                return "{\"error\": \"" + e.getMessage().replace("SQLITE", "") + "\"}";
+            }
+        });
         post("/items", (req, res) -> {
             if (req.body() == null || req.body().isEmpty()) {
                 res.status(400);
@@ -101,6 +128,7 @@ public class Main {
             try {
                 Inventory inventory = JSONService.toObject(req.body(), Inventory.class);
                 inventory = itemService.createInventory(inventory);
+                res.status(203);
                 return JSONService.toJSON(inventory);
             } catch (JsonProcessingException e) {
                 res.status(400);

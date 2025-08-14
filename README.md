@@ -51,7 +51,9 @@ has the following feature requirements to complete their work:
     - Add a distributor
     ## POST http://localhost:4567/distributors // {"name":"Happy Candy Shoppe"} 
     - Add items to a distributor's catalog (including the cost)
+    ## POST http://localhost:4567/distributors/2/items // {"item":{"id":1},"cost":20.43}
     - Modify the price of an item in a distributor's catalog
+    # PATCH http://localhost:4567/distributors/2/items // {"item":{"id":1},"cost":20.43}
     - Get the cheapest price for restocking an item at a given quantity from all distributors
     - Delete an existing item from your inventory
     - Delete an existing distributor given their ID

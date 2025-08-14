@@ -1,11 +1,15 @@
 package com.topbloc.codechallenge.dto;
 
+import com.topbloc.codechallenge.entity.Distributor;
+import com.topbloc.codechallenge.entity.Item;
+
 import java.math.BigDecimal;
 
 public class DistributorItemDTO {
     String name;
-    int id;
-    //I tipically use BigDecimal for currency
+    Item item;
+    Distributor distributor;
+    //TODO: I typically use BigDecimal for currency
     Double cost;
 
     public String getName() {
@@ -16,12 +20,20 @@ public class DistributorItemDTO {
         this.name = name;
     }
 
-    public int getId() {
-        return id;
+    public Item getItem() {
+        return item;
     }
 
-    public void setId(int id) {
-        this.id = id;
+    public void setItem(Item item) {
+        this.item = item;
+    }
+
+    public Distributor getDistributor() {
+        return distributor;
+    }
+
+    public void setDistributor(Distributor distributor) {
+        this.distributor = distributor;
     }
 
     public Double getCost() {
