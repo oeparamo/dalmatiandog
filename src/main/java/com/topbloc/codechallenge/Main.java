@@ -54,6 +54,12 @@ public class Main {
             }
             return JSONService.toJSON(itemService.list(stockStatus));
         });
+
+
+        get("/items/csv", (req, res) ->
+                itemService.exportCSV()
+        );
+
         get("/items/:id", (req, res) -> {
             ItemDTO itemDTO = itemService.findById(req.params(":id"));
             if (itemDTO == null) {
@@ -62,6 +68,7 @@ public class Main {
             }
             return JSONService.toJSON(itemDTO);
         });
+
         get("/items/:id/distributors", (req, res) -> {
             return JSONService.toJSON(distributorService.listDistributorsByItem(req.params(":id")));
         });

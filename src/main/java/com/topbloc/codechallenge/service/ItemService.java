@@ -45,6 +45,11 @@ public class ItemService {
         return databaseManager.save(inventory);
     }
 
+    public String exportCSV() throws Exception {
+        List<Item> items = databaseManager.list(Item.class);
+        return CSVService.toCSV(items);
+    }
+
     public List<ItemDTO> list(String stockStatus) throws Exception {
         List<String> clauses = new ArrayList<>();
         String sql = "SELECT " +

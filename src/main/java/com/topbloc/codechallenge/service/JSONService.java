@@ -113,8 +113,9 @@ public class JSONService {
                     Object reference = fieldType.getDeclaredConstructor().newInstance();
                     Field idField = Arrays.stream(reference.getClass().getDeclaredFields()).filter(e -> e.isAnnotationPresent(Id.class)).findFirst().get();
                     idField.setAccessible(true);
-                    //TODO: Fix Hardcoded INT
-                    idField.set(reference, Integer.valueOf(value.toString()));
+                    Object nestedId = ((JSONObject) value).get("id");
+                    //TODO: REMOVE THIS TO STRING
+                    idField.set(reference, Integer.valueOf(nestedId.toString()));
                     field.set(obj, reference);
                 }
                 // Handle primitives and String
