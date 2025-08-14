@@ -333,19 +333,17 @@ public class DatabaseManager {
             //EP: PRIMARY KEY UPDATE THE RECORD
             StringBuilder setClause = new StringBuilder();
             List<Object> updateValues = new ArrayList<>();
-            //TODO: Try to make it final or avoid reassignin to create an extra variable.
-            final String idc = idColumnName;
-            List<String> columnsThatAreNotIds = columnNames.stream().filter(e -> !e.equals(idc)).collect(Collectors.toList());
-            for (int i = 0; i < columnsThatAreNotIds.size(); i++) {
+            int j = 0;
+            for (int i = 0; i < columnNames.size(); i++) {
                 String column = columnNames.get(i);
-                Object value = values.get(i);
                 if (!column.equals(idColumnName)) {
+                    Object value = values.get(j);
                     if (setClause.length() > 0) setClause.append(", ");
                     setClause.append(column).append(" = ?");
                     updateValues.add(value);
+                    j++;
                 }
             }
-            updateValues.add(idValue);
             String updateSql = "UPDATE " + tableName + " SET " + setClause + " WHERE " + idColumnName + " = ?";
             try (PreparedStatement updateStmt = conn.prepareStatement(updateSql)) {
                 for (int i = 0; i < updateValues.size(); i++) {
