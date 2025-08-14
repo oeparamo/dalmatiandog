@@ -54,7 +54,15 @@ public class JSONService {
             field.setAccessible(true);  // Allow access to private fields
             try {
                 Object value = field.get(obj);
-                jsonObject.put(field.getName(), value);
+                if (field.getType().isAnnotationPresent(Entity.class)) {
+                    Field idField = Arrays.stream(field.getType().getDeclaredFields()).filter(e -> e.isAnnotationPresent(Id.class)).findFirst().get();
+                    idField.setAccessible(true);
+                    JSONObject nestedJSONObject = new JSONObject();
+                    nestedJSONObject.put("id", idField.get(value));
+                    jsonObject.put(field.getName(), nestedJSONObject);
+                } else {
+                    jsonObject.put(field.getName(), value);
+                }
             } catch (IllegalAccessException e) {
                 e.printStackTrace();
             }

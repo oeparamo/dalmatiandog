@@ -112,7 +112,6 @@ public class Main {
             return JSONService.toJSON(distributorService.list());
         });
 
-
         post("/distributors", (req, res) -> {
             if (req.body() == null || req.body().isEmpty()) {
                 res.status(400);

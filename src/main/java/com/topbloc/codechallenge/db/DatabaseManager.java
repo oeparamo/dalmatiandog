@@ -243,11 +243,11 @@ public class DatabaseManager {
             String column = getColumnName(field);
             Object value = rs.getObject(column);
             if (field.getType().isAnnotationPresent(Entity.class)) {
-                Object reference = value.getClass().getDeclaredConstructor().newInstance();
+                Object reference = field.getType().getDeclaredConstructor().newInstance();
                 Field idField = Arrays.stream(reference.getClass().getDeclaredFields()).filter(e -> e.isAnnotationPresent(Id.class)).findFirst().get();
                 idField.setAccessible(true);
                 //TODO: Fix Hardcoded INT
-                idField.set(reference, Integer.valueOf(value.toString()));
+                idField.set(reference, value);
                 field.set(obj, reference);
             } else {
                 field.set(obj, value);
